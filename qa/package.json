@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node integration.mjs && node xr-check.mjs && node fallback.mjs && node maintenance.mjs"
+  },
+  "dependencies": {
+    "aedes": "0.51.3",
+    "iwer": "2.2.0",
+    "playwright-core": "1.56.1"
+  }
+}

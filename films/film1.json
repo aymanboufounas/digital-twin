@@ -1,0 +1,26 @@
+[
+  {
+    "start": 0.0,
+    "end": 7.796145124716554,
+    "title": "Une inspection dans l’atelier",
+    "caption": "Dans l’atelier virtuel, suivons le palier situé côté accouplement de la pompe. Il porte le repère P1."
+  },
+  {
+    "start": 7.796145124716554,
+    "end": 15.476190476190476,
+    "title": "Une vibration qui augmente",
+    "caption": "Dans ce scénario simulé, la vibration horizontale de ce palier augmente alors que la vitesse du moteur reste stable."
+  },
+  {
+    "start": 15.476190476190476,
+    "end": 23.678684807256236,
+    "title": "Le passage en alerte",
+    "caption": "Au-delà de 4,5 mm/s, le repère passe au rouge. Ce seuil est illustratif."
+  },
+  {
+    "start": 23.678684807256236,
+    "end": 31.254240362811792,
+    "title": "Comparer les températures",
+    "caption": "La vue thermique estime la température des surfaces. Les mesures du palier aident l’équipe à préparer son inspection."
+  }
+]

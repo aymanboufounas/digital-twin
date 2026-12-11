@@ -1,0 +1,26 @@
+[
+  {
+    "start": 0.0,
+    "end": 8.46952380952381,
+    "title": "Le groupe motopompe",
+    "caption": "Un moteur de 37 kW entraîne une pompe centrifuge. Le jumeau numérique reproduit cet ensemble en trois dimensions."
+  },
+  {
+    "start": 8.46952380952381,
+    "end": 15.60390022675737,
+    "title": "Quatre paliers instrumentés",
+    "caption": "Deux stations sur le moteur et deux sur la pompe suivent les vibrations et la température de chaque palier."
+  },
+  {
+    "start": 15.60390022675737,
+    "end": 22.865986394557822,
+    "title": "La chaîne de transmission",
+    "caption": "La vue transparente révèle l’arbre, l’accouplement et la roue à six aubes qui met le fluide en mouvement."
+  },
+  {
+    "start": 22.865986394557822,
+    "end": 29.245714285714286,
+    "title": "L’assemblage en vue éclatée",
+    "caption": "Les composants se séparent. Chaque étiquette de mesure reste attachée à son capteur."
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "playwright-core": "1.56.1"
+  }
+}

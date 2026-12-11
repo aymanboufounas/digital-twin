@@ -1,0 +1,44 @@
+{
+  "name": "smartfactory-twin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "start": "node scripts/serve.mjs",
+    "bridge": "node bridge/mqtt.mjs",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "@react-three/drei": "10.7.7",
+    "@react-three/fiber": "9.4.0",
+    "@react-three/xr": "6.6.32",
+    "lucide-react": "0.468.0",
+    "mqtt": "^5.14.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "three": "0.180.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "0.180.0",
+    "@types/webxr": "^0.5.22",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "3.4.17",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vite": "^6.4.0"
+  }
+}
