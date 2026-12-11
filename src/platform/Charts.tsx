@@ -3,6 +3,7 @@ import type { TracePoint } from '../data/store';
 
 export type ChartSeries = { name: string; color: string; points: TracePoint[] };
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Casablanca', hour: '2-digit', minute: '2-digit' });
+const clockWithSeconds = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Casablanca', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const compact = (v: number) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0, notation: Math.abs(v) > 9999 ? 'compact' : 'standard' }).format(v);
 
 export function TimeChart({ title, series, unit, threshold, band, height = 214 }: {
@@ -27,6 +28,10 @@ export function TimeChart({ title, series, unit, threshold, band, height = 214 }
   const hi = Math.max(...values, threshold ?? 0, 0.01) * 1.13;
   const lo = Math.min(0, ...values);
   const left = 44, right = width - 14, top = 14, bottom = height - 32;
+  const tickCount = right - left < 320 ? 3 : 5;
+  const timeTicks = Array.from({ length: tickCount }, (_, i) => i / (tickCount - 1));
+  const axisClock = (last - first) / (tickCount - 1) < 60000 ? clockWithSeconds : clock;
+  const cursorClock = last - first <= 900000 ? clockWithSeconds : clock;
   const x = (t: number) => left + (t - first) / (last - first) * (right - left);
   const y = (v: number) => bottom - (v - lo) / (hi - lo) * (bottom - top);
   const selectedTime = hover === null ? null : first + (last - first) * hover;
@@ -42,20 +47,20 @@ export function TimeChart({ title, series, unit, threshold, band, height = 214 }
   return <div ref={container} className="sf-time-chart">
     <div className="sf-chart-readout" aria-live="off">
       {series.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name}<b>{nearest(s)?.value === undefined ? 'N/A' : compact(nearest(s)!.value!) + ' ' + unit}</b></span>)}
-      {selectedTime !== null && <time>{clock.format(selectedTime)}</time>}
+      {selectedTime !== null && <time>{cursorClock.format(selectedTime)}</time>}
     </div>
     <svg viewBox={'0 0 ' + width + ' ' + height} role="img" aria-label={title + '. ' + unit + '. Use left and right keys to inspect the chart.'} tabIndex={0}
       onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width * width - left) / (right - left)))); }}
       onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}
       onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setHover(Math.max(0, Math.min(1, (hover ?? 1) + (e.key === 'ArrowLeft' ? -.025 : .025)))); } }}>
       <title>{title}</title>
-      <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={series[0]?.color} stopOpacity=".17" /><stop offset="100%" stopColor={series[0]?.color} stopOpacity="0" /></linearGradient></defs>
+      <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={series[0]?.color} stopOpacity=".28" /><stop offset="100%" stopColor={series[0]?.color} stopOpacity="0" /></linearGradient></defs>
       {[0, .25, .5, .75, 1].map((t) => <g key={t}><line x1={left} x2={right} y1={y(lo + (hi - lo) * t)} y2={y(lo + (hi - lo) * t)} stroke="var(--sf-line)" strokeDasharray="3 5" /><text x={left - 10} y={y(lo + (hi - lo) * t) + 4} textAnchor="end">{compact(lo + (hi - lo) * t)}</text></g>)}
-      {band && band.end > first && band.start < last && <g><rect x={x(Math.max(first, band.start))} y={top} width={Math.max(1, x(Math.min(last, band.end)) - x(Math.max(first, band.start)))} height={bottom - top} fill="#e9a840" opacity=".18" /><text x={Math.min(right - 65, x(Math.max(first, band.start)) + 5)} y={top + 12} fill="#92601c">{band.label}</text></g>}
+      {band && band.end > first && band.start < last && <g><rect x={x(Math.max(first, band.start))} y={top} width={Math.max(1, x(Math.min(last, band.end)) - x(Math.max(first, band.start)))} height={bottom - top} fill="var(--sf-amber)" opacity=".16" /><text x={Math.min(right - 65, x(Math.max(first, band.start)) + 5)} y={top + 12} className="sf-band-label">{band.label}</text></g>}
       {series.map((s, index) => <g key={s.name}>{!index && s.points.every((p) => p.value !== undefined) && <path d={path(s.points) + ' L' + x(last) + ',' + bottom + ' L' + x(first) + ',' + bottom + ' Z'} fill={'url(#' + id + ')'} />}<path d={path(s.points)} fill="none" stroke={s.color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></g>)}
-      {threshold !== undefined && <g><line x1={left} x2={right} y1={y(threshold)} y2={y(threshold)} stroke="#d06448" strokeDasharray="5 4" /><text x={right - 3} y={y(threshold) - 7} textAnchor="end" fill="#ac4f37">Alert limit {threshold} {unit}</text></g>}
-      {[0, .25, .5, .75, 1].map((t) => <text key={t} x={x(first + (last - first) * t)} y={height - 8} textAnchor={t === 0 ? 'start' : t === 1 ? 'end' : 'middle'}>{clock.format(first + (last - first) * t)}</text>)}
-      {hover !== null && <g><line x1={x(selectedTime!)} x2={x(selectedTime!)} y1={top} y2={bottom} stroke="#74858d" strokeDasharray="3 3" />{series.map((s) => { const p = nearest(s); return p?.value !== undefined && <circle key={s.name} cx={x(p.time)} cy={y(p.value)} r="4" fill={s.color} stroke="white" strokeWidth="2" />; })}</g>}
+      {threshold !== undefined && <g><line x1={left} x2={right} y1={y(threshold)} y2={y(threshold)} stroke="var(--sf-red)" strokeDasharray="5 4" /><text x={right - 3} y={y(threshold) - 7} textAnchor="end" className="sf-limit-label">Alert limit {threshold} {unit}</text></g>}
+      {timeTicks.map((t) => <text key={t} x={x(first + (last - first) * t)} y={height - 8} textAnchor={t === 0 ? 'start' : t === 1 ? 'end' : 'middle'}>{axisClock.format(first + (last - first) * t)}</text>)}
+      {hover !== null && <g><line x1={x(selectedTime!)} x2={x(selectedTime!)} y1={top} y2={bottom} stroke="var(--sf-secondary)" strokeDasharray="3 3" />{series.map((s) => { const p = nearest(s); return p?.value !== undefined && <circle key={s.name} cx={x(p.time)} cy={y(p.value)} r="4" fill={s.color} stroke="var(--sf-panel)" strokeWidth="2" />; })}</g>}
     </svg>
   </div>;
 }
@@ -67,7 +72,7 @@ export function BarChart({ items, unit, title, selected, onSelect }: {
   const max = Math.max(...items.flatMap((i) => i.value === undefined ? [] : [i.value]), 1);
   return <div className="sf-bar-chart" role="group" aria-label={title}>
     {items.map((item) => {
-      const content = <><span className="sf-bar-label">{item.label}<small>{item.sublabel}</small></span><span className="sf-bar-track"><i style={{ width: Math.max(item.value ? 1 : 0, (item.value ?? 0) / max * 100) + '%', background: item.color || '#1c8a76' }} /></span><b>{item.value === undefined ? 'N/A' : compact(item.value)} <small>{item.value === undefined ? '' : unit}</small></b></>;
+      const content = <><span className="sf-bar-label">{item.label}<small>{item.sublabel}</small></span><span className="sf-bar-track"><i style={{ width: Math.max(item.value ? 1 : 0, (item.value ?? 0) / max * 100) + '%', background: item.color || 'var(--sf-blue)' }} /></span><b>{item.value === undefined ? 'N/A' : compact(item.value)} <small>{item.value === undefined ? '' : unit}</small></b></>;
       return onSelect ? <button type="button" key={item.id} className={'sf-bar-row' + (selected === item.id ? ' selected' : '')} aria-pressed={selected === item.id} onClick={() => onSelect(item.id)}>{content}</button> : <div key={item.id} className="sf-bar-row">{content}</div>;
     })}
   </div>;

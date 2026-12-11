@@ -1,5 +1,7 @@
 # SmartFactory · Factory operations
 
+The blue control room shows an isometric factory floor. Switch between condition and measured power, then select an asset to inspect it. On small screens the floor is grouped into the same three production areas. In the model viewer, use the isometric, front or top camera, select a component on the model or from the list, and switch between solid, X-ray and exploded views. P-101 also has a sensor-driven thermal visualization. The trend panels show the minimum, sample mean and maximum of available measurements in the selected interval.
+
 The platform opens on a factory dashboard with a selectable floor map, searchable machine directory, factory analytics and a maintenance workspace. Select a machine to open its interactive 3D model, measurements, condition summary and telemetry charts. P-101 also provides the existing full factory inspection and WebXR experience through **Full inspection & VR**.
 
 The demonstration inventory contains two pumps, an air compressor, a mixer motor, a conveyor and an extraction fan in three areas. These additional machines, their geometry, specifications and measurements are illustrative. Only P-101 supports the existing live sensor connection. The dashboard starts with the simulated P-101 bearing-wear scenario so the maintenance workflow can be explored; sensor controls can restore nominal operation or connect a live feed.

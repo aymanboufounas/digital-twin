@@ -1,0 +1,55 @@
+.sf-model-canvas.mi-view {
+  display:flex; flex-direction:column; height:100%; width:100%; container-type:inline-size;
+  color:#e2f0ff; background:#0b1a2b;
+}
+.mi-stage { position:relative; flex:1; min-height:0; overflow:hidden; }
+.mi-stage canvas { display:block; touch-action:none; cursor:grab; }
+.mi-stage canvas:active { cursor:grabbing; }
+.mi-view .sf-model-loading { color:#a6bfd9; background:#0b1a2b; }
+.mi-views {
+  position:absolute; top:12px; right:12px; display:flex; gap:2px; padding:3px;
+  border:1px solid #2b4662; border-radius:6px; background:#0b1c30f5;
+}
+.mi-views button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  padding:5px 8px; min-height:28px; color:#afc2d9; border:0; border-radius:3px;
+  font:500 12px/1.15 'Barlow',sans-serif; background:transparent; cursor:pointer;
+}
+.mi-views button[aria-pressed=true] { color:#e2f3ff; background:#214e7b; }
+.mi-views button:hover { color:#fff; background:#1a3c5e; }
+.mi-views button:focus-visible,.mi-picker:focus-within { outline:2px solid #70c9ff; outline-offset:2px; }
+.mi-inspector {
+  display:flex; align-items:center; gap:15px; min-height:54px; box-sizing:border-box;
+  color:#bdcee0; background:#0c1d31; border-top:1px solid #233a51; padding:8px 12px;
+}
+.mi-picker {
+  display:inline-flex; align-items:center; gap:6px; position:relative; flex:0 0 auto;
+  color:#70c9ff; height:34px; border:1px solid #355371; border-radius:5px; padding:0 7px;
+}
+.mi-picker select {
+  appearance:none; border:0; border-radius:0; outline:none; padding:0 22px 0 0;
+  width:100%; min-height:32px; font:500 14px/1.15 'Barlow',sans-serif;
+  background:transparent; color:#dfedff; cursor:pointer;
+}
+.mi-picker select option { background:#0f253c; color:#e7f1ff; }
+.mi-picker>svg:last-child { position:absolute; right:7px; pointer-events:none; }
+.mi-detail { display:inline-flex; align-items:center; gap:6px; font:400 13px/1.3 'Barlow',sans-serif; color:#adc2d8; }
+.mi-detail svg,.mi-picker>svg { flex-shrink:0; }
+@container (max-width:490px) {
+  .mi-inspector { flex-wrap:wrap; gap:5px; }
+}
+@media(max-width:850px) {
+  .mi-inspector { flex-wrap:wrap; gap:4px 12px; padding:7px 10px; }
+  .mi-views { top:8px; right:8px; }
+  .mi-views button { padding:5px 6px; }
+  .mi-detail { font-size:12px; }
+}
+
+.mi-channel {
+  position:absolute; bottom:11px; left:12px; display:grid; gap:3px;
+  border-left:2px solid #61b7ff; padding:5px 9px; border-radius:1px 4px 4px 1px;
+  background:#0b1d30ef; pointer-events:none; max-width:calc(100% - 30px);
+}
+.mi-channel span { font:500 12px/1.18 'Barlow',sans-serif; color:#bad4ed; }
+.mi-channel strong { font:500 17px/1.1 'IBM Plex Mono',monospace; color:#eff8ff; }
+.mi-channel small { font-size:12px; color:#c4d8ea; }
