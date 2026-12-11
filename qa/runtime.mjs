@@ -30,7 +30,8 @@ export async function fixture(size = { width: 1280, height: 800 }) {
       page,
       context,
       browser,
-      url,
+      url: url + '#inspection',
+      platformUrl: url,
       async close() {
         await browser.close();
         server.kill();

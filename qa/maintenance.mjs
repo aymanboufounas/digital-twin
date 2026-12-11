@@ -229,7 +229,7 @@ try {
   await expectRisk('high');
   clearInterval(connection);
   await page.goto('about:blank');
-  await page.goto(factoryUrl + '#maintenance');
+  await page.goto(factoryUrl.split('#')[0] + '#maintenance');
   await expectPlan('inactive');
   await button('Back to factory').click();
   await expectRisk('low');

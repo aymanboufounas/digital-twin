@@ -11,8 +11,10 @@ import {
 } from 'lucide-react';
 import { byId } from '../config/sensors';
 import { assessRisk } from '../data/risk';
-import { planMaintenance, repairClock, type RepairWindow } from '../data/maintenance';
-import { useFeed } from '../data/store';
+import { demoProductionPlan, planMaintenance, repairClock, type RepairWindow } from '../data/maintenance';
+import { currentProductionPlan } from '../data/telemetry';
+import { feed, useFeed } from '../data/store';
+import { DayDetails } from '../platform/DayDetails';
 import { riskLabel } from './riskText';
 import './maintenance.css';
 
@@ -25,7 +27,7 @@ function duration(minutes: number) {
   return number.format(minutes) + ' min';
 }
 
-export function MaintenanceDashboard({ onBack }: { onBack: () => void }) {
+export function MaintenanceDashboard({ onBack, embedded = false }: { onBack: () => void; embedded?: boolean }) {
   const snapshot = useFeed();
   const risk = useMemo(() => assessRisk(snapshot), [snapshot]);
   const plan = useMemo(() => planMaintenance(snapshot, risk), [snapshot, risk]);
@@ -35,6 +37,7 @@ export function MaintenanceDashboard({ onBack }: { onBack: () => void }) {
     heading.current?.focus({ preventScroll: true });
   }, []);
   const { recommended, candidates, earliestFailure, unit, repairMinutes } = plan;
+  const production = snapshot.source === 'simulation' ? demoProductionPlan(snapshot.now) : currentProductionPlan(snapshot);
   const nearDeadline = (w: RepairWindow) =>
     earliestFailure !== null && w.feasible && earliestFailure - w.end < 60000;
   const station = risk.driver ? byId[risk.driver.station] : null;
@@ -65,7 +68,7 @@ export function MaintenanceDashboard({ onBack }: { onBack: () => void }) {
   }[plan.status];
 
   return (
-    <div className="maintenance-dashboard" data-plan-status={plan.status}>
+    <div className={'maintenance-dashboard' + (embedded ? ' sf-embedded-planner' : '')} data-plan-status={plan.status}>
       <header className="planner-bar">
         <div className="planner-bar-inner">
           <div className="planner-brand">
@@ -148,6 +151,7 @@ export function MaintenanceDashboard({ onBack }: { onBack: () => void }) {
               <>
                 <h3>{message[0]}</h3>
                 <p>{message[1]}</p>
+                {snapshot.source === 'simulation' && plan.status === 'inactive' && <button className="sf-button sf-planner-demo" onClick={() => feed.setScenario('Progressive bearing wear')}>Explore bearing-wear planning demo</button>}
                 {repairMinutes !== null && (
                   <span className="empty-duration" data-repair-minutes={repairMinutes}>
                     <Wrench size={15} />
@@ -197,6 +201,7 @@ export function MaintenanceDashboard({ onBack }: { onBack: () => void }) {
           </section>
         </div>
 
+        {candidates.length > 0 && production && <DayDetails plan={plan} production={production} now={snapshot.now} />}
         {candidates.length > 0 && (
           <section className="window-comparison" aria-labelledby="comparison-title">
             <header>

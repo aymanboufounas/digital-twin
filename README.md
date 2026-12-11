@@ -1,4 +1,12 @@
-# SmartFactory Twin · P-101
+# SmartFactory · Factory operations
+
+The platform opens on a factory dashboard with a selectable floor map, searchable machine directory, factory analytics and a maintenance workspace. Select a machine to open its interactive 3D model, measurements, condition summary and telemetry charts. P-101 also provides the existing full factory inspection and WebXR experience through **Full inspection & VR**.
+
+The demonstration inventory contains two pumps, an air compressor, a mixer motor, a conveyor and an extraction fan in three areas. These additional machines, their geometry, specifications and measurements are illustrative. Only P-101 supports the existing live sensor connection. The dashboard starts with the simulated P-101 bearing-wear scenario so the maintenance workflow can be explored; sensor controls can restore nominal operation or connect a live feed.
+
+Machine charts offer 60-second, 5-minute and 15-minute views. P-101 retains up to 15 minutes of measurements collected in the current session, with one minute of prefilled simulation history. Live connections do not fabricate earlier readings. Missing measurements stay unavailable. Export a machine's available history as CSV or print its report.
+
+The maintenance workspace compares output loss for every candidate repair day. Select a bar or date card to inspect its hourly production forecast, shaded repair window, total covered-day output, retained production, repair loss, capacity utilization, peak output, calendar coverage and deadline margin. A production-period table shows durations, rates, forecast volumes and repair overlaps. Export all daily results as CSV or print the report. Uncovered forecast hours remain unknown; only complete repair windows finishing before the earliest failure bound can be recommended.
 
 A local-first, interactive digital twin of a centrifugal water pump and its four-pole induction motor. The factory fills the browser window on desktop and touch devices. A WebXR headset can enter the same factory at life size. Both views share one procedural Three.js assembly, sensor catalogue and telemetry store.
 

@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node integration.mjs && node xr-check.mjs && node fallback.mjs && node maintenance.mjs"
+    "test": "node integration.mjs && node xr-check.mjs && node fallback.mjs && node maintenance.mjs && node platform.mjs"
   },
   "dependencies": {
     "aedes": "0.51.3",

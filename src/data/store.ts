@@ -9,6 +9,7 @@ export const trends: [SensorId, Key][] = [
   ['FT1', 'flowRate'],
   ['RPM1', 'frequency'],
   ['P1', 'vibrationH'],
+  ['P1', 'temperature'],
 ];
 export type TracePoint = { time: number; value: number | undefined };
 export class Feed {
@@ -45,8 +46,8 @@ export class Feed {
       this.publish({ ...this.state, simulationForecast: this.sim.failureWindow });
     }
   };
-  trace(id: SensorId, key: Key) {
-    return this.traces.get(id + '.' + key) ?? [];
+  trace(id: SensorId, key: Key, seconds = 60) {
+    return (this.traces.get(id + '.' + key) ?? []).filter((p) => p.time >= this.state.now - seconds * 1000);
   }
   private record() {
     const { now } = this.state;
@@ -57,7 +58,7 @@ export class Feed {
       if (pts.length && Math.floor(pts[pts.length - 1].time / 1000) === Math.floor(now / 1000))
         pts[pts.length - 1] = point;
       else pts.push(point);
-      while (pts.length && pts[0].time < now - 59000) pts.shift();
+      while (pts.length && pts[0].time < now - 900000) pts.shift();
       this.traces.set(ident, pts);
     }
   }

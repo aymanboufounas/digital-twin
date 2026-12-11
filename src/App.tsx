@@ -34,7 +34,7 @@ import {
   type Mode,
   type SensorId,
 } from './config/sensors';
-import { feed, useFeed } from './data/store';
+import { useFeed } from './data/store';
 import { operating, read, stationStatus } from './data/telemetry';
 import { SensorOverlay } from './viewer/labels';
 import type { Selection } from './viewer/state';
@@ -195,7 +195,7 @@ function ProjectFiles() {
   );
 }
 
-export default function App() {
+export default function App({ onDashboard }: { onDashboard?: () => void }) {
   const [mode, setMode] = useState<Mode>('Solid');
   const [filter, setFilter] = useState<Category>('Bearing stations');
   const [selection, setSelection] = useState<Selection>(null);
@@ -253,11 +253,6 @@ export default function App() {
       history.replaceState(history.state, '', location.pathname + location.search);
       setPlanning(false);
     }
-  }, []);
-
-  useEffect(() => {
-    feed.start();
-    return () => feed.stop();
   }, []);
 
   useEffect(() => {
@@ -434,6 +429,7 @@ export default function App() {
                 />
               </div>
               <div className="hud-actions" ref={optionArea}>
+                {onDashboard && <button className="hud-button" onClick={onDashboard}><Factory size={17} /> Factory dashboard</button>}
                 {vr && !failed && (
                   <button
                     className="hud-button vr-button"
