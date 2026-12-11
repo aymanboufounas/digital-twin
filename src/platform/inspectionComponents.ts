@@ -20,6 +20,7 @@ export const components: Record<AssetKind, ComponentInfo[]> = {
     item('receiver', 'Air receiver', 'The horizontal vessel stores compressed air and smooths pressure fluctuations.'),
     item('head', 'Compressor head', 'Two finned cylinders shed heat as the pistons compress air.'),
     item('pistons', 'Piston assembly', 'The crankshaft and connecting rods turn rotary motion into piston travel.'),
+    item('bearing', 'Crankshaft bearing', 'The drive-end bearing supports the crankshaft where it exits the crankcase beside the flywheel.'),
     item('drive', 'Belt drive', 'The motor pulley drives the larger compressor flywheel through a belt.'),
     item('manifold', 'Discharge manifold', 'The copper discharge line carries compressed air into the receiver.'),
   ],

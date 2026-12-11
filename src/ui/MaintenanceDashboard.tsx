@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CalendarCheck2,
@@ -15,6 +15,8 @@ import { demoProductionPlan, planMaintenance, repairClock, type RepairWindow } f
 import { currentProductionPlan } from '../data/telemetry';
 import { feed, useFeed } from '../data/store';
 import { DayDetails } from '../platform/DayDetails';
+import { summarizeRepairDay } from '../platform/dayAnalytics';
+import { assumptionStorageKey, estimateDayProfit, loadAssumptions, profitLabel, validAssumptions, type AssumptionSet, type ProfitAssumptions } from '../platform/profit';
 import { riskLabel } from './riskText';
 import './maintenance.css';
 
@@ -38,6 +40,24 @@ export function MaintenanceDashboard({ onBack, embedded = false }: { onBack: () 
   }, []);
   const { recommended, candidates, earliestFailure, unit, repairMinutes } = plan;
   const production = snapshot.source === 'simulation' ? demoProductionPlan(snapshot.now) : currentProductionPlan(snapshot);
+  const productionUnit = production?.unit ?? '';
+  const storedAssumptions = useMemo(() => loadAssumptions(productionUnit), [productionUnit]);
+  const [applied, setApplied] = useState(() => new Map<string, AssumptionSet>());
+  const assumptions = applied.get(productionUnit) ?? storedAssumptions;
+  const dailyEstimates = useMemo(() => production ? candidates.map(window => {
+    const output = summarizeRepairDay(production, window);
+    return { window, output, profit: estimateDayProfit(output, assumptions.rates) };
+  }) : [], [candidates, production, assumptions.rates]);
+  const recommendedEstimate = recommended ? dailyEstimates.find(day => day.window.start === recommended.start) : undefined;
+  function applyAssumptions(rates: ProfitAssumptions) {
+    if (!productionUnit || !validAssumptions(rates)) return;
+    let source: AssumptionSet['source'] = 'session';
+    try {
+      localStorage.setItem(assumptionStorageKey(productionUnit), JSON.stringify(rates));
+      source = 'saved';
+    } catch { /* The new rates still apply for this session. */ }
+    setApplied(previous => new Map(previous).set(productionUnit, { rates, source }));
+  }
   const nearDeadline = (w: RepairWindow) =>
     earliestFailure !== null && w.feasible && earliestFailure - w.end < 60000;
   const station = risk.driver ? byId[risk.driver.station] : null;
@@ -145,6 +165,11 @@ export function MaintenanceDashboard({ onBack, embedded = false }: { onBack: () 
                       {repairMinutes !== null ? duration(repairMinutes) : 'Unknown'}
                     </strong>
                   </div>
+                  <div className="repair-profit">
+                    <span>Estimated daily profit after repair</span>
+                    <strong data-recommended-profit={recommendedEstimate?.profit ?? ''}>{profitLabel(recommendedEstimate?.profit ?? null)}</strong>
+                    <span>{recommendedEstimate && !recommendedEstimate.output.fullCoverage ? 'Incomplete day forecast' : assumptions.source === 'example' ? 'Illustrative economic assumptions' : assumptions.rates ? 'Custom economic assumptions' : 'Economic assumptions required'}</span>
+                  </div>
                 </div>
               </>
             ) : (
@@ -201,7 +226,7 @@ export function MaintenanceDashboard({ onBack, embedded = false }: { onBack: () 
           </section>
         </div>
 
-        {candidates.length > 0 && production && <DayDetails plan={plan} production={production} now={snapshot.now} />}
+        {candidates.length > 0 && production && <DayDetails plan={plan} production={production} now={snapshot.now} estimates={dailyEstimates} assumptions={assumptions} onApply={applyAssumptions} />}
         {candidates.length > 0 && (
           <section className="window-comparison" aria-labelledby="comparison-title">
             <header>

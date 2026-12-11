@@ -1,0 +1,53 @@
+.sf-profit-panel { margin: 18px 0; }
+.sf-profit-columns { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(250px,1fr); border-top: 1px solid var(--sf-line); }
+.sf-profit-chart { display: grid; gap: 2px; align-content: center; padding: 12px 15px; }
+.sf-profit-row {
+  width: 100%; display: grid; grid-template-columns: minmax(95px,1fr) minmax(35px,1.1fr) minmax(94px,auto);
+  align-items: center; gap: 10px; padding: 10px 8px; border-radius: 4px;
+  color: var(--sf-ink); text-align: left; font-size: .87rem;
+}
+.sf-profit-row[aria-pressed="true"] { background: var(--sf-tint); box-shadow: inset 2px 0 var(--sf-blue); }
+.sf-profit-row:hover { background: var(--sf-raised); }
+.sf-profit-row small { display: block; color: var(--sf-muted); font: 400 .75rem/1.35 Barlow,Arial,sans-serif; }
+.sf-profit-track { position: relative; height: 14px; }
+.sf-profit-track::before { content: ''; position: absolute; inset: 3px 0; background: var(--sf-inset); border-radius: 2px; }
+.sf-profit-bar, .sf-profit-zero { position: absolute; top: 3px; bottom: 3px; }
+.sf-profit-bar { background: var(--sf-blue); border-radius: 2px; }
+.sf-profit-row[aria-pressed="true"] .sf-profit-bar { background: var(--sf-cyan); }
+.sf-profit-row .sf-profit-bar.negative { background: var(--sf-amber); }
+.sf-profit-zero { top: 0; bottom: 0; border-left: 1px solid var(--sf-muted); z-index: 1; }
+.sf-profit-number { overflow-wrap: anywhere; text-align: right; font: 500 .8rem/1.4 var(--mono); }
+.sf-profit-inputs { padding: 17px 18px; background: var(--sf-inset); border-left: 1px solid var(--sf-line); }
+.sf-profit-inputs h4 { margin: 0; color: var(--sf-ink); font-size: 1rem; font-weight: 600; }
+.sf-profit-inputs > p, .sf-profit-submit > span { margin-top: 3px; color: var(--sf-muted); font-size: .83rem; }
+.sf-economic-fields { margin: 14px 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.sf-economic-fields label { min-width: 0; color: var(--sf-secondary); font-size: .82rem; }
+.sf-economic-fields label span { color: var(--sf-muted); }
+.sf-economic-fields input { display: block; width: 100%; min-width: 0; margin-top: 3px; padding: 8px; border: 1px solid var(--sf-border); border-radius: 4px; background: var(--sf-panel); color: var(--sf-ink); font: 500 .88rem var(--mono); }
+.sf-profit-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sf-profit-method { padding: 12px 19px; border-top: 1px solid var(--sf-line); color: var(--sf-muted); font-size: .83rem; }
+.sf-profit-method p:first-child { color: var(--sf-secondary); }
+.sf-profit-method p + p { margin-top: 4px; }
+.sf-profit-print { display: none; }
+.repair-measures .repair-profit { grid-column: 1 / -1; padding-top: 10px; margin-top: 4px; border-top: 1px solid #79add45c; }
+.repair-measures .repair-profit strong { color: #e0f8ff; }
+.sf-selected-profit { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sf-line); width: 100%; }
+.sf-selected-profit span, .sf-selected-profit small { display: block; color: var(--sf-muted); font-size: .82rem; }
+.sf-selected-profit strong { display: block; margin-top: 2px; color: var(--sf-ink); font: 500 1.25rem var(--mono); }
+@media (max-width: 1050px) {
+  .sf-profit-columns { grid-template-columns: 1fr; }
+  .sf-profit-inputs { border-left: 0; border-top: 1px solid var(--sf-line); }
+}
+@media (max-width: 540px) {
+  .sf-profit-chart { padding: 7px; }
+  .sf-profit-row { grid-template-columns: minmax(85px,1fr) minmax(20px,.65fr) minmax(85px,auto); gap: 7px; padding-inline: 7px; }
+  .sf-profit-number { font-size: .74rem; }
+}
+@media print {
+  .sf-profit-columns { display: block; }
+  .sf-profit-inputs { display: none; }
+  .sf-profit-print { display: block; }
+  .sf-embedded-planner .repair-measures .repair-profit strong { color: var(--sf-ink); }
+  .sf-profit-panel { break-inside: auto; }
+  .sf-profit-row, .sf-profit-method { break-inside: avoid; }
+}

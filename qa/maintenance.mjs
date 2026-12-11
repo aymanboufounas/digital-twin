@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { fixture } from './runtime.mjs';
+import { editDailyProfitAssumptions } from './control-room.mjs';
 
 const run = await fixture({ width: 1120, height: 780 });
 const { page } = run;
@@ -215,6 +216,13 @@ try {
   const cheapLateWindow = dashboard.locator('[data-window-start="' + Date.parse(iso(70)) + '"]');
   assert.equal(await cheapLateWindow.getAttribute('data-feasible'), 'false');
   assert.match(await dashboard.innerText(), /Sugar output/);
+  await editDailyProfitAssumptions(page, { price: 100, variable: 50, fixed: 200, repair: 300 });
+  const partialProfits = dashboard.locator('[data-profit-date]');
+  assert.ok(await partialProfits.count() > 0);
+  assert.ok(await partialProfits.evaluateAll((rows) => rows.every((row) =>
+    row.getAttribute('data-estimated-profit') === '' && row.textContent.includes('N/A'),
+  )), 'Partial live calendars must leave full-day profit unavailable');
+  assert.equal(await dashboard.locator('[data-recommended-profit]').getAttribute('data-recommended-profit'), '');
   console.log(
     'Live planner chooses the lowest loss before the earliest failure; excludes zero output after the deadline',
   );

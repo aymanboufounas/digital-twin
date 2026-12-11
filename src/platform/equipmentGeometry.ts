@@ -105,6 +105,16 @@ function compressor(part: AddPart, animate: Animation[]) {
   }
   cylinder(moving, 'Crankshaft', [.44, 1.30, 0], .055, .58, mat.steel, 'z');
 
+  const crankBearing = part('bearing', [.47, .13, .62]);
+  const cartridge = group(crankBearing, [.44, 1.30, .205]);
+  cartridge.rotation.y = -Math.PI / 2;
+  const housing = shell(cartridge);
+  torus(housing, 'Crankshaft bearing carrier', [0,0,0], .113, .023, mat.blueDark);
+  bearing(cartridge, .008, 0, .089);
+  boltRing(housing, 'Bearing retainer screws', [.021,0,0], .113, 6, .012);
+  const locator = group(cartridge, [.037,.055,.061]);
+  locator.name = 'Crankshaft bearing inspection point';
+
   const drive = part('drive', [-.28, .1, .27]);
   ribbedMotor(drive, -.59, 1.35, 0, .20, .52).rotation.y = Math.PI / 2;
   const wheel = group(drive, [.44, 1.31, .29]);
@@ -365,7 +375,7 @@ export function createEquipment(kind: Exclude<AssetKind, 'pump'>) {
     if (running) phase += dt * 2.6;
     animations.forEach(animate => animate(phase));
   }
-  function appearance(mode: Mode, selected: string | null) {
+  function appearance(mode: Mode, selected: string | null, faultPart?: string) {
     for (const item of display) {
       const ghost = mode === 'X-ray' && item.shell;
       const material = item.material;
@@ -377,6 +387,11 @@ export function createEquipment(kind: Exclude<AssetKind, 'pump'>) {
       material.color.copy(item.original.color);
       material.emissive.set(selected === item.part ? '#0d466f' : '#000000');
       if (selected === item.part) material.color.lerp(new T.Color('#71c7ff'), .18);
+      if (item.part === faultPart) {
+        material.color.set('#ffa945');
+        material.emissive.set('#a94b15');
+        material.metalness = .28;
+      } else material.metalness = item.original.metalness;
     }
   }
   function dispose() {

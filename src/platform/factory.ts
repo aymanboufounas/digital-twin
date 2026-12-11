@@ -21,6 +21,10 @@ export const channels: { name: string; unit: string; ref: [SensorId, Key]; limit
   { name: 'Discharge pressure', unit: 'bar', ref: ['PT2', 'dischargePressure'], kinds: ['pump', 'compressor'] },
   { name: 'Water flow', unit: 'm³/h', ref: ['FT1', 'flowRate'], kinds: ['pump'] },
 ];
+export const compressorBearingWarning = 2.8;
+export function assetChannelLimit(asset: Asset, channel: number) {
+  return asset.id === 'C-201' && channel === 0 ? compressorBearingWarning : channels[channel].limit;
+}
 export function demoValue(asset: Asset, channel: number, time: number) {
   const base = asset.base[channel];
   if (!base || asset.state === 'Standby' && channel !== 1 && channel !== 4) return 0;
@@ -38,7 +42,9 @@ export function assetStatus(asset: Asset, snapshot: Snapshot) {
     if (level === 'medium') return 'Attention';
     return operating(snapshot) === 'Stopped' ? 'Standby' : 'Healthy';
   }
-  return asset.state === 'Standby' ? 'Standby' : asset.id === 'C-201' ? 'Attention' : 'Healthy';
+  if (asset.state === 'Standby') return 'Standby';
+  if (asset.id === 'C-201' && demoValue(asset, 0, snapshot.now) >= compressorBearingWarning) return 'Attention';
+  return 'Healthy';
 }
 export function assetHistory(asset: Asset, channel: number, snapshot: Snapshot, seconds: number): TracePoint[] {
   if (asset.id === 'P-101') return feed.trace(...channels[channel].ref, seconds);

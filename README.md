@@ -1,6 +1,8 @@
 # SmartFactory · Factory operations
 
-The blue control room shows an isometric factory floor. Switch between condition and measured power, then select an asset to inspect it. On small screens the floor is grouped into the same three production areas. In the model viewer, use the isometric, front or top camera, select a component on the model or from the list, and switch between solid, X-ray and exploded views. P-101 also has a sensor-driven thermal visualization. The trend panels show the minimum, sample mean and maximum of available measurements in the selected interval.
+The blue control room shows six machines on an animated inspection route. Select a machine on the floor or in the inspection queue to open its 3D model. An active fault starts a guided exploded view of the affected component with its reading. Use the fullscreen control to expand the inspection, replay the reveal, or choose a part and camera angle manually. P-101 also supports thermal visualization and VR. The floor has a pause control and follows the device’s reduced-motion preference.
+
+The P-101 planner estimates daily profit in MAD for candidate repair days with complete production forecasts. It assumes that retained output is sold at the entered price, then deducts variable production costs, the daily fixed cost and the repair cost. The repair cost is charged on its start day. The example tonne prices and costs can be edited. The recommendation selects the smallest production loss among repairs that finish before the failure deadline.
 
 The platform opens on a factory dashboard with a selectable floor map, searchable machine directory, factory analytics and a maintenance workspace. Select a machine to open its interactive 3D model, measurements, condition summary and telemetry charts. P-101 also provides the existing full factory inspection and WebXR experience through **Full inspection & VR**.
 

@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
-import { Box, BoxSelect, ChevronDown, Layers3, Rotate3D, Square } from 'lucide-react';
+import { Canvas, createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Html, OrbitControls } from '@react-three/drei';
+import { Box, BoxSelect, ChevronDown, Layers3, Rotate3D, Square, X } from 'lucide-react';
 import type { ComponentRef } from 'react';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as T from 'three';
@@ -14,7 +14,7 @@ import { assetValue, channels, valueText, type Asset, type AssetKind } from './f
 import { metrics, type SensorId, type Key, type Mode, type Part, type Vec } from '../config/sensors';
 import { components } from './inspectionComponents';
 import { createEquipment } from './equipmentGeometry';
-import './machine-inspection.css';
+import { faultStationLabel, type InspectionFault, type InspectionPhase } from './inspectionFault';
 
 class ModelBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -49,7 +49,16 @@ function measureModel(root: T.Group, setMode: (mode: Mode) => void) {
   root.userData.inspectionFraming = { exploded, solid: framingPoints(root) };
 }
 
-type ModelProps = { asset: Asset; mode: Mode; selected: string | null; onSelect: (id: string) => void };
+type ModelProps = {
+  asset: Asset; mode: Mode; selected: string | null; fault: InspectionFault | null;
+  reduced: boolean; onSelect: (id: string | null) => void;
+};
+
+function FaultPin({ anchor, fault }: { anchor: T.Object3D; fault: InspectionFault }) {
+  return createPortal(<Html center zIndexRange={[4,2]} pointerEvents="none" style={{pointerEvents:'none'}}>
+    <div className={'mi-hotspot '+fault.severity.toLowerCase()} aria-hidden="true"><i/><b>{faultStationLabel(fault)}</b></div>
+  </Html>,anchor);
+}
 
 function pickedPart(event: ThreeEvent<MouseEvent>, mode: Mode, pump: boolean) {
   if (event.delta > 4) return;
@@ -68,7 +77,7 @@ function pickedPart(event: ThreeEvent<MouseEvent>, mode: Mode, pump: boolean) {
   return nearest;
 }
 
-function Pump({ asset, mode, selected, onSelect }: ModelProps) {
+function Pump({ asset, mode, selected, fault, reduced, onSelect }: ModelProps) {
   const standby = useMemo(() => {
     const simulator = new Simulator();
     simulator.run = false;
@@ -83,6 +92,7 @@ function Pump({ asset, mode, selected, onSelect }: ModelProps) {
       plate(assembly.groups.base, 'Standby asset tag', [.19, .093, .322], .245, .06, 'P-102', 'STANDBY WATER');
       assembly.root.name = 'P-102 · standby pump and motor';
     }
+    assembly.root.userData.inspectionAnchor = (station: SensorId, display: Mode) => assembly.faultAnchor(station,display);
     measureModel(assembly.root, mode => assembly.tick(8, standby, mode, false));
     return assembly;
   }, [asset.id, standby]);
@@ -94,29 +104,32 @@ function Pump({ asset, mode, selected, onSelect }: ModelProps) {
       model.appearance(mode, selected as Part | null, snapshot);
       last.current = { mode, selected, snapshot };
     }
-    model.tick(Math.min(dt, .1), snapshot, mode, false);
+    model.tick(reduced ? 8 : Math.min(dt, .1), reduced ? standby : snapshot, mode, false);
   });
   const pick = (event: ThreeEvent<MouseEvent>) => {
     const part = pickedPart(event, mode, true);
     if (part) onSelect(part);
   };
-  return <primitive object={model.root} onClick={pick} />;
+  const active = fault && fault.station !== 'DE bearing' && selected === fault.part;
+  return <><primitive object={model.root} onClick={pick} />{active && fault.station !== 'DE bearing' && <FaultPin anchor={model.faultAnchor(fault.station,mode)} fault={fault} />}</>;
 }
 
-function Equipment({ kind, running, mode, selected, onSelect }: Omit<ModelProps, 'asset'> & { kind: Exclude<AssetKind, 'pump'>; running: boolean }) {
+function Equipment({ kind, running, mode, selected, fault, reduced, onSelect }: Omit<ModelProps, 'asset'> & { kind: Exclude<AssetKind, 'pump'>; running: boolean }) {
   const model = useMemo(() => {
     const equipment = createEquipment(kind);
+    equipment.root.userData.inspectionAnchor = () => equipment.root.getObjectByName('Crankshaft bearing inspection point');
     measureModel(equipment.root, mode => equipment.tick(8, false, mode));
     return equipment;
   }, [kind]);
   useEffect(() => () => model.dispose(), [model]);
-  useLayoutEffect(() => model.appearance(mode, selected), [model, mode, selected]);
-  useFrame((_, dt) => model.tick(Math.min(dt, .1), running, mode));
+  useLayoutEffect(() => model.appearance(mode, selected, fault?.part), [model, mode, selected, fault?.part]);
+  useFrame((_, dt) => model.tick(reduced ? 8 : Math.min(dt, .1), !reduced && running, mode));
   const pick = (event: ThreeEvent<MouseEvent>) => {
     const part = pickedPart(event, mode, false);
     if (part) onSelect(part);
   };
-  return <primitive object={model.root} onClick={pick} />;
+  const anchor = fault && selected===fault.part ? model.root.getObjectByName('Crankshaft bearing inspection point') : null;
+  return <><primitive object={model.root} onClick={pick} />{anchor && fault && <FaultPin anchor={anchor} fault={fault}/>}</>;
 }
 
 const presets = ['Isometric', 'Front', 'Top'] as const;
@@ -124,20 +137,31 @@ type CameraPreset = typeof presets[number];
 type CameraCommand = { preset: CameraPreset; revision: number };
 const directions: Record<CameraPreset, Vec> = { Isometric: [1.4, .98, 2.8], Front: [0, .025, 1], Top: [0, 1, .001] };
 const icons = { Isometric: Box, Front: Square, Top: Layers3 };
-function CameraRig({ kind, exploded, command, onOrbit }: { kind: AssetKind; exploded: boolean; command: CameraCommand; onOrbit: () => void }) {
+function CameraRig({ kind, mode, command, onOrbit, focusStation, sequence, assembled, reduced }: {
+  kind: AssetKind; mode: Mode; command: CameraCommand; onOrbit: () => void;
+  focusStation: InspectionFault['station'] | null; sequence: number; assembled: boolean; reduced: boolean;
+}) {
+  const exploded = mode === 'Exploded';
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const freeOrbit = useRef(false);
   const lastCommand = useRef<CameraCommand | null>(null);
+  const lastSequence = useRef(-1);
+  const flight = useRef<{
+    from: T.Vector3; startTarget: T.Vector3; end: T.Vector3; target: T.Vector3; wholeCenter: T.Vector3;
+    anchor?: T.Object3D; direction: T.Vector3; distance: number; elapsed: number; duration: number;
+  } | null>(null);
+  const scratch = useMemo(()=>new T.Vector3(),[]);
   const { camera, size, scene } = useThree();
   useLayoutEffect(() => {
     if (!(camera instanceof T.PerspectiveCamera) || !controls.current || !size.height || !size.width) return;
-    if (freeOrbit.current && lastCommand.current === command) return;
+    if (freeOrbit.current && lastCommand.current === command && lastSequence.current===sequence) return;
+    lastSequence.current=sequence;
     lastCommand.current = command;
     freeOrbit.current = false;
     const root = scene.children.find(child => child.userData.inspectionFraming);
     const points: T.Vector3[] | undefined = root?.userData.inspectionFraming[exploded ? 'exploded' : 'solid'];
     if (!points?.length) return;
-    const direction = new T.Vector3(...directions[command.preset]).normalize();
+    const direction = focusStation ? new T.Vector3(kind==='pump' ? .28 : -.78,.56,2.8).normalize() : new T.Vector3(...directions[command.preset]).normalize();
     const right = new T.Vector3(0, 1, 0).cross(direction).normalize();
     const up = direction.clone().cross(right).normalize();
     const slopeY = Math.tan(T.MathUtils.degToRad(camera.fov) / 2) * .86;
@@ -152,11 +176,35 @@ function CameraRig({ kind, exploded, command, onOrbit }: { kind: AssetKind; expl
     // Each extreme describes a camera-frustum plane. Their intersection gives the minimum fitting distance.
     const depth = Math.max((maxX - minX) / (2 * slopeX), (maxY - minY) / (2 * slopeY));
     const center = right.clone().multiplyScalar((maxX + minX) / 2).addScaledVector(up, (maxY + minY) / 2);
-    controls.current.target.copy(center).addScaledVector(direction, (maxDepth + minDepth) / 2);
-    camera.position.copy(center).addScaledVector(direction, depth);
-    controls.current.update();
-  }, [camera, scene, command, kind, exploded, size.width, size.height]);
-  return <OrbitControls ref={controls} makeDefault minDistance={.6} maxDistance={12} maxPolarAngle={Math.PI / 2.005} enableDamping onStart={() => { freeOrbit.current = true; onOrbit(); }} />;
+    const wholeCenter = center.clone().addScaledVector(direction,(maxDepth+minDepth)/2);
+    const target = wholeCenter.clone();
+    const distance = (depth - (maxDepth+minDepth)/2) * (focusStation ? .69 : 1);
+    const anchor: T.Object3D | undefined = focusStation ? root?.userData.inspectionAnchor?.(focusStation,mode) : undefined;
+    if (anchor) target.lerp(anchor.getWorldPosition(scratch),.72);
+    const end = target.clone().addScaledVector(direction,distance);
+    if (!reduced && (anchor || (assembled && sequence>1))) {
+      flight.current={from:camera.position.clone(),startTarget:controls.current.target.clone(),end,target,
+        wholeCenter,anchor,direction,distance,elapsed:0,duration:anchor?1.45:.65};
+    } else {
+      flight.current=null;
+      controls.current.target.copy(target);camera.position.copy(end);controls.current.update();
+    }
+  }, [camera,scene,command,kind,exploded,mode,size.width,size.height,focusStation,sequence,assembled,reduced,scratch]);
+  useFrame((_,dt) => {
+    const shot=flight.current, orbit=controls.current;
+    if (!shot || !orbit) return;
+    shot.elapsed=Math.min(shot.duration,shot.elapsed+Math.min(dt,.1));
+    const progress=shot.elapsed/shot.duration, eased=progress*progress*(3-2*progress);
+    if (shot.anchor) {
+      shot.target.copy(shot.wholeCenter).lerp(shot.anchor.getWorldPosition(scratch),.72);
+      shot.end.copy(shot.target).addScaledVector(shot.direction,shot.distance);
+    }
+    camera.position.lerpVectors(shot.from,shot.end,eased);
+    orbit.target.lerpVectors(shot.startTarget,shot.target,eased);
+    orbit.update();
+    if(progress>=1)flight.current=null;
+  });
+  return <OrbitControls ref={controls} makeDefault minDistance={.6} maxDistance={12} maxPolarAngle={Math.PI / 2.005} enableDamping onStart={() => { freeOrbit.current = true; flight.current = null; onOrbit(); }} />;
 }
 
 function StudioLights() {
@@ -200,15 +248,18 @@ const pumpProbes: Partial<Record<string, [SensorId, Key]>> = {
 // Demo assets expose machine-level channels. Only associate components with an available channel.
 const demoChannels: Record<AssetKind, Record<string, number | undefined>> = {
   pump: { motor: 2, fan: 1, drive: 3, guard: 3, bearings: 0, outlet: 4 },
-  compressor: { receiver: 4, head: 4, pistons: 3, drive: 2, manifold: 4 },
+  compressor: { receiver: 4, head: 4, pistons: 3, bearing:0, drive: 2, manifold: 4 },
   motor: { housing: 1, windings: 2, rotor: 3, endshield: 0, terminal: 2 },
   conveyor: { rollers: 0, drive: 2 },
   fan: { impeller: 3, drive: 2 },
 };
-function ComponentChannel({ asset, part }: { asset: Asset; part: string }) {
+function ComponentChannel({ asset, part, fault }: { asset: Asset; part: string; fault: InspectionFault | null }) {
   const snapshot = useFeed();
   let source = 'Demo', title: string, value: number | undefined, unit: string, digits = 1;
-  if (asset.id === 'P-101') {
+  if (fault && fault.part===part) {
+    source=faultStationLabel(fault)+' · '+fault.source;
+    title=fault.channel; unit=fault.unit; digits=fault.digits; value=fault.value;
+  } else if (asset.id === 'P-101') {
     const probe = pumpProbes[part];
     if (!probe) return null;
     const [station, key] = probe;
@@ -220,7 +271,7 @@ function ComponentChannel({ asset, part }: { asset: Asset; part: string }) {
     if (index === undefined) return null;
     title = channels[index].name; unit = channels[index].unit; digits = index === 3 ? 0 : 1; value = assetValue(asset, index, snapshot);
   }
-  return <div className="mi-channel" aria-label={title}>
+  return <div className={'mi-channel' + (fault?.part===part ? ' mi-fault-channel ' + fault.severity.toLowerCase():'')} aria-label={title}>
     <span>{source} · {title}</span><strong>{valueText(value, digits)} {value !== undefined && <small>{unit}</small>}</strong>
   </div>;
 }
@@ -233,44 +284,46 @@ function RenderReady({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-export default function MachineModel({ asset, mode = 'Solid' }: { asset: Asset; mode?: Mode }) {
+export default function MachineModel({asset,mode,fault,selected,onSelect,phase,sequence,reduced,onManual,onReady:notifyReady}:
+  ModelProps & {phase:InspectionPhase;sequence:number;onManual:()=>void;onReady:()=>void}) {
   const [ready, setReady] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
   const [camera, setCamera] = useState<CameraCommand>({ preset: 'Isometric', revision: 0 });
   const [orbiting, setOrbiting] = useState(false);
-  const onReady = useCallback(() => setReady(true), []);
-  const onOrbit = useCallback(() => setOrbiting(true), []);
+  const onReady = useCallback(() => {setReady(true);notifyReady();}, [notifyReady]);
+  const onOrbit = useCallback(() => {setOrbiting(true);onManual();}, [onManual]);
   const options = components[asset.kind];
   const info = options.find(item => item.id === selected);
-  const properties = { asset, mode, selected, onSelect: setSelected };
+  const properties = { asset, mode, selected, fault, reduced, onSelect };
+  const faultFocus = !!fault && (phase==='revealing'||phase==='focused') && selected===fault.part;
   return <ModelBoundary><div className="sf-model-canvas mi-view" data-model-ready={ready}>
     <div className="mi-stage">
-      <Canvas camera={{ position: [2, 2, 4], fov: 36, near: .025, far: 50 }} dpr={[1, 1.5]} gl={{ antialias: true }} onPointerMissed={() => setSelected(null)}>
+      <Canvas camera={{ position: [2, 2, 4], fov: 36, near: .025, far: 50 }} dpr={[1, 1.5]} gl={{ antialias: true }} onPointerMissed={() => onSelect(null)}>
         <StudioLights />
-        {asset.kind === 'pump' ? <Pump {...properties} /> : <Equipment mode={mode} selected={selected} onSelect={setSelected} kind={asset.kind} running={asset.state === 'Running'} />}
-        <CameraRig kind={asset.kind} exploded={mode === 'Exploded'} command={camera} onOrbit={onOrbit} />
+        {asset.kind === 'pump' ? <Pump {...properties} /> : <Equipment {...properties} kind={asset.kind} running={asset.state === 'Running'} />}
+        <CameraRig kind={asset.kind} mode={mode} command={camera} onOrbit={onOrbit} focusStation={faultFocus?fault.station:null} sequence={sequence} assembled={phase==='assembled'} reduced={reduced} />
         <RenderReady onReady={onReady} />
       </Canvas>
       <div className="mi-views" role="group" aria-label="Camera presets">
         {presets.map(preset => {
           const Icon = icons[preset];
           return <button type="button" key={preset} aria-label={preset + ' view'} title={preset + ' view'}
-            aria-pressed={!orbiting && camera.preset === preset}
-            onClick={() => { setOrbiting(false); setCamera(previous => ({ preset, revision: previous.revision + 1 })); }}>
+            aria-pressed={!faultFocus && !orbiting && camera.preset === preset}
+            onClick={() => { onManual(); setOrbiting(false); setCamera(previous => ({ preset, revision: previous.revision + 1 })); }}>
             <Icon size={15} aria-hidden="true" /><span>{preset === 'Isometric' ? 'ISO' : preset}</span>
           </button>;
         })}
       </div>
-      {selected && <ComponentChannel asset={asset} part={selected} />}
+      {selected && <ComponentChannel asset={asset} part={selected} fault={fault} />}
       {!ready && <div className="sf-model-loading" role="status">Preparing 3D view…</div>}
     </div>
     <div className="mi-inspector" data-inspected-part={selected ?? ''}>
       <label className="mi-picker"><BoxSelect aria-hidden="true" size={17} />
-        <select aria-label="Inspect component" value={selected ?? ''} onChange={event => setSelected(event.target.value || null)}>
+        <select aria-label="Inspect component" value={selected ?? ''} onChange={event => onSelect(event.target.value || null)}>
           <option value="">Inspect component</option>
           {options.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select><ChevronDown aria-hidden="true" size={14} />
       </label>
+      {selected && <button type="button" className="mi-clear" aria-label="Clear selection" title="Clear selection" onClick={()=>onSelect(null)}><X size={16}/></button>}
       <span className="mi-detail" aria-live="polite">{info ? info.detail : <><Rotate3D size={15} aria-hidden="true" /> Drag to orbit · zoom to inspect · select a part</>}</span>
     </div>
   </div></ModelBoundary>;
